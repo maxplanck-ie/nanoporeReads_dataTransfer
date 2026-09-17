@@ -16,7 +16,7 @@ mamba activate ont
 pip install .
 ```
 
-Versioning is derived from git tags via `setuptools_scm`, so the repo must be a real git checkout. If you see `setuptools_scm` errors, set `SETUPTOOLS_SCM_PRETEND_VERSION=0.0.1` or create a tag (`git tag v0.0.1`).
+Versioning is derived from git tags via `pbr` (`setup.py` sets `pbr=True`), so the repo must be a real git checkout with at least one tag reachable.
 
 ## Code quality
 
@@ -64,11 +64,7 @@ This repo uses [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 
 ## Integration points
 
-**Parkour2 LIMS:** see `/var/mnt/data/bioinfo/core/AGENTS.md` for full contract. In brief:
-- **GET** `/api/analysis_list/` — pull sample metadata and organism/library info before processing (called in `communication.query_parkour`).
-- **POST** `/api/run_statistics/upload/` — push per-sample QC metrics after analysis (called in `communication.send_email` workflow).
-
-The flowcell ID is extracted from the directory name and stripped of platform-specific prefixes.
+**Parkour2 LIMS:** full contract (endpoints, payload fields, flowcell_id handling) documented once in `/var/mnt/data/bioinfo/core/AGENTS.md` — read it there, don't duplicate here. This repo only calls the GET side (`communication.query_parkour`) to pull sample/organism metadata before processing; it does not push QC metrics back to Parkour.
 
 **Config sync:** `ont_dev.yaml` and `ont_prod.yaml` in `~/configs/` must be kept in sync with pipeline code changes. See `/var/mnt/data/bioinfo/core/AGENTS.md` for prod/dev rules and state-change confirmation requirements.
 
