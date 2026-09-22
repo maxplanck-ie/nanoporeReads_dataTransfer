@@ -47,7 +47,7 @@ Each rule lives in its own `.smk` file under `src/npr/rules_dorado/`. Rule-speci
 
 ## Configuration
 
-The global config file (`ont_prod.yaml` / `ont_dev.yaml` in `~/configs/`, per `/var/mnt/data/bioinfo/core/AGENTS.md`) specifies:
+The global config file (`ont_prod.yaml` / `ont_dev.yaml` in `~/configs/`, per `../AGENTS.md`) specifies:
 - **paths** — offload, work, output directories
 - **dorado_basecaller** — dorado binary path, model, options, modifications
 - **genome/transcripts** — organism-specific reference paths (from Parkour)
@@ -64,9 +64,9 @@ This repo uses [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 
 ## Integration points
 
-**Parkour2 LIMS:** full contract (endpoints, payload fields, flowcell_id handling) documented once in `/var/mnt/data/bioinfo/core/AGENTS.md` — read it there, don't duplicate here. This repo only calls the GET side (`communication.query_parkour`) to pull sample/organism metadata before processing; it does not push QC metrics back to Parkour.
+**Parkour2 LIMS:** full contract (endpoints, payload fields, flowcell_id handling) documented once in `../AGENTS.md` — read it there, don't duplicate here. This repo only calls the GET side (`communication.query_parkour`) to pull sample/organism metadata before processing; it does not push QC metrics back to Parkour.
 
-**Config sync:** `ont_dev.yaml` and `ont_prod.yaml` in `~/configs/` must be kept in sync with pipeline code changes. See `/var/mnt/data/bioinfo/core/AGENTS.md` for prod/dev rules and state-change confirmation requirements.
+**Config sync:** `ont_dev.yaml` and `ont_prod.yaml` in `~/configs/` must be kept in sync with pipeline code changes. See `../AGENTS.md` for prod/dev rules and state-change confirmation requirements.
 
 ## Unknowns / To be verified
 
@@ -82,5 +82,5 @@ When making a change to this repo:
 2. All changed Snakemake rules follow snakefmt formatting.
 3. Any new config options are documented in `config.template.yaml` with examples.
 4. If changing Parkour integration or config schema, update `~/configs/ont_dev.yaml` alongside the PR.
-5. After merge, `~/configs/ont_prod.yaml` is updated only after explicit confirmation, and the commit message includes the version tag and PR title (see `/var/mnt/data/bioinfo/core/AGENTS.md`).
+5. After merge, `~/configs/ont_prod.yaml` is updated only after explicit confirmation, and the commit message includes the version tag and PR title (see `../AGENTS.md`).
 6. For changes to the workflow logic, validate on a test flowcell on `longus2` before merging (since there are no automated tests).
