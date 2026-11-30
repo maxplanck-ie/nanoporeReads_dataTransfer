@@ -11,6 +11,7 @@ from npr.communication import send_email
 from npr.snakehelper import get_seqdir, glob2reports, print_header
 import yaml
 
+
 def analysis_done(flowcell, config):
     """
     Determine whether flowcell has already been analysed
@@ -48,9 +49,9 @@ def find_new_flowcell(config):
             pattern = os.path.join(offload_path, "*")
             # I guess we can skip filtering here ?
             dirs = [d for d in glob.glob(pattern) if config["target_flowcell"] in d]
-    
+
     # Sort directories increasingly by sequencing date.
-    dirs = sorted(dirs, key=lambda x: x.split('/')[-1].split('_')[0])
+    dirs = sorted(dirs, key=lambda x: x.split("/")[-1].split("_")[0])
 
     # Iterate over all flowcell in dir
     for flowcell in dirs:
@@ -78,7 +79,7 @@ def find_new_flowcell(config):
             "reports",
             "SampleSheet.csv",
         )
-        Path(flowcell_path, 'reports').mkdir(parents=True, exist_ok=True)
+        Path(flowcell_path, "reports").mkdir(parents=True, exist_ok=True)
 
         if not os.path.isfile(ss):
             _ss_msg = f"No SampleSheet.csv file found in {flowcell_path}\n"
@@ -93,14 +94,22 @@ def find_new_flowcell(config):
         msg = "SampleSheet.csv file found.\n"
         config["input"] = {"name": os.path.basename(flowcell)}
         pod5_dir = os.path.join(flowcell, "pod5*")
-        # This is udpated because of change in the strucuture of one of the flow-cells with pod5s location. 
+        # This is updated because of change in the structure of one of the flow-cells with pod5s location.
         # This could be restructured upon finalizing for the amplicon sequencing integration.
-        podCount = glob.glob(os.path.join(pod5_dir, "*.pod5")) + glob.glob( os.path.join(pod5_dir, "*", "*.pod5") )
+        podCount = glob.glob(os.path.join(pod5_dir, "*.pod5")) + glob.glob(
+            os.path.join(pod5_dir, "*", "*.pod5")
+        )
         podCount_value = len(podCount)
         print(podCount_value)
         pod5Summary_file = glob.glob(os.path.join(flowcell, "final_summary_*.txt"))[0]
-        podSummary = pd.read_csv(pod5Summary_file, sep="=", header=None, names=["key", "value"])
-        podSummary_value = int(podSummary.loc[podSummary["key"] == "pod5_files_in_final_dest", "value"].values[0])
+        podSummary = pd.read_csv(
+            pod5Summary_file, sep="=", header=None, names=["key", "value"]
+        )
+        podSummary_value = int(
+            podSummary.loc[
+                podSummary["key"] == "pod5_files_in_final_dest", "value"
+            ].values[0]
+        )
         if podCount_value == podSummary_value:
             msg += f"Pod5 file count verified ({podCount_value} files match summary).\n"
             return (os.path.basename(flowcell), msg, flowcell)
@@ -108,7 +117,9 @@ def find_new_flowcell(config):
             print("No  pod match!")
             print({flowcell})
 
-            print(f"{flowcell}: pod5 count = {podCount_value}, expected {podSummary_value}. flow cell is not ready yet.")
+            print(
+                f"{flowcell}: pod5 count = {podCount_value}, expected {podSummary_value}. flow cell is not ready yet."
+            )
             return (None, None, None)
 
     return (None, None, None)
@@ -126,7 +137,8 @@ def get_samplesheet_from_parkour(flowcell, config, output_csv_path):
 
         try:
             res = requests.get(
-                config["parkour"]["url"].rstrip("/") + "/api/flowcells/retrieve_samplesheet/",
+                config["parkour"]["url"].rstrip("/")
+                + "/api/flowcells/retrieve_samplesheet/",
                 auth=(config["parkour"]["user"], config["parkour"]["password"]),
                 params=params,
                 verify=config["parkour"]["pem"],
@@ -204,14 +216,12 @@ def read_flowcell_info(config, info_dict, base_path):
             "flow cell"
         ]["string_value"]
     if "kit" not in info_dict:
-        info_dict["kit"] = jsondata["protocol_run_info"]["meta_info"]["tags"][
-            "kit"
-        ]["string_value"]
+        info_dict["kit"] = jsondata["protocol_run_info"]["meta_info"]["tags"]["kit"][
+            "string_value"
+        ]
     # HTML file is not reporting barcoding, we need it from the json
     info_dict["barcoding"] = bool(
-        jsondata["protocol_run_info"]["meta_info"]["tags"]["barcoding"][
-            "bool_value"
-        ]
+        jsondata["protocol_run_info"]["meta_info"]["tags"]["barcoding"]["bool_value"]
     )
 
     for rg in jsondata["protocol_run_info"]["args"]:
@@ -231,9 +241,9 @@ def read_flowcell_info(config, info_dict, base_path):
         else:
             info_dict["barcode_kit"] = "no_bc"
 
-    print(f'flowcell_info_parsed: flowcell = {info_dict["flowcell"]}')
-    print(f'flowcell_info_parsed: kit = {info_dict["kit"]}')
-    print(f'flowcell_info_parsed: barcode_kit = {info_dict["barcode_kit"]}')
+    print(f"flowcell_info_parsed: flowcell = {info_dict['flowcell']}")
+    print(f"flowcell_info_parsed: kit = {info_dict['kit']}")
+    print(f"flowcell_info_parsed: barcode_kit = {info_dict['barcode_kit']}")
     return info_dict
 
 
@@ -341,7 +351,7 @@ def get_dest_path(config, dir):
     groupdir = os.path.join(config["paths"]["groupDir"], pi_name)
 
     if not os.path.exists(groupdir):
-        # group pi_name has no volumne so transfer somewhere else (external runs)
+        # group pi_name has no volume so transfer somewhere else (external runs)
         dest_path = os.path.join(
             config["paths"]["external_groupDir"],
             pi_name,
@@ -381,7 +391,9 @@ def load_config(**kwargs):
 
     # update config if runtime args have been set
     if kwargs["directory"] is not None:
-        print(f"[red] Override {config['paths']['offloadDir']} with {kwargs['directory']} through CLI [/red]")
+        print(
+            f"[red] Override {config['paths']['offloadDir']} with {kwargs['directory']} through CLI [/red]"
+        )
         config["paths"]["offloadDir"] = kwargs["directory"]
 
     if kwargs["dryrun"] is not False:
@@ -395,7 +407,9 @@ def load_config(**kwargs):
         config["force_processing"] = kwargs["force"]
 
     # Set path to snakemake file.
-    config["snakemake"]["snakefile"] = str(Path(__file__).parents[0] / 'rules_dorado' / 'ont_pipeline.smk')
+    config["snakemake"]["snakefile"] = str(
+        Path(__file__).parents[0] / "rules_dorado" / "ont_pipeline.smk"
+    )
 
     # initialize config['info_dict']
     # this applies only to the _first_ flowcell (used to sidetrack Parkour query)

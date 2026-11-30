@@ -34,7 +34,7 @@
 
 ### Features
 
-* pod5 file number vertification [#280](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/issues/280) ([0fb16f1](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/commit/0fb16f1db494e85920f717e760f05365348e228a))
+* pod5 file number verification [#280](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/issues/280) ([0fb16f1](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/commit/0fb16f1db494e85920f717e760f05365348e228a))
 
 
 ### Bug Fixes

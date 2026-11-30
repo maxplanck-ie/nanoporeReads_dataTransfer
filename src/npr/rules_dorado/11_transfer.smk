@@ -3,15 +3,19 @@ import yaml
 import shutil
 from npr.ont_pipeline import get_dest_path
 
+
 rule transfer_11:
     input:
-        expand("transfer/Project_{sample_project}/QC/multiqc_report.html", sample_project=set(sample_projects))
+        expand(
+            "transfer/Project_{sample_project}/QC/multiqc_report.html",
+            sample_project=set(sample_projects),
+        ),
     output:
         touch("transfer.done"),
     log:
-        file="log/11_transfer.log"
+        file="log/11_transfer.log",
     run:
-        dirs = glob.glob(os.path.join("transfer", 'Project*'))
+        dirs = glob.glob(os.path.join("transfer", "Project*"))
         with open(log.file, "a") as log:
             if not dirs:
                 ts = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
@@ -23,17 +27,18 @@ rule transfer_11:
                     log.write(f"{ts}: Do not transfer {dir}\n")
                     continue
                 # get destination
-                dest= get_dest_path(config,dir)
+                dest = get_dest_path(config, dir)
                 log.write(f"{ts}: mkdir {dest}; cp -r {dir} {dest}\n")
                 # copy data over
                 shell("mkdir -p {dest}; cp -r {dir} {dest}")
                 os.chmod(dest, 0o700)
-                
-                # write metadata
-                metayaml = os.path.join(dest, 'metadata.yaml') 
-                with open(metayaml, 'w') as yaml_file:
-                    yaml.dump(config['info_dict'], yaml_file, default_flow_style=False)
 
+                # write metadata
+                metayaml = os.path.join(dest, "metadata.yaml")
+                with open(metayaml, "w") as yaml_file:
+                    yaml.dump(
+                        config["info_dict"], yaml_file, default_flow_style=False
+                    )
                 # Include a transfer of the 'raw reports'
                 reports_dir = os.path.join(dest, "raw_sequencer_reports")
                 if not os.path.exists(reports_dir):
@@ -45,7 +50,6 @@ rule transfer_11:
                     if os.path.isfile(inf):
                         shutil.copy2(inf, outf)
                         os.chmod(outf, 0o700)
-
                 # strip user write permission from destination directory 'dest'
                 for r, dirs, files in os.walk(dest):
                     for d in dirs:

@@ -1,42 +1,42 @@
-def get_trimmed(filename,info):
-    '''
+def get_trimmed(filename, info):
+    """
     get the list of trimmed barcodes, adaptors and their associated sequence
     Trimming adapters from read ends
         SQK-MAP006_Y_Top_SK63: GGTTGTTTCTGTTGGTGCTGATATTGCT
         SQK-MAP006_Y_Bottom_SK64: GCAATATCAGCACCAACAGAAA
-    '''
-    suffix = '_porechop.info'
+    """
+    suffix = "_porechop.info"
     sample_name = os.path.basename(filename).rsplit(suffix)[0]
-    pattern = re.compile(r'^(.*?):(.*?)$')
+    pattern = re.compile(r"^(.*?):(.*?)$")
 
-    info['trimmed'][sample_name]={}
-    with open(filename, 'r') as input_file:
+    info["trimmed"][sample_name] = {}
+    with open(filename, "r") as input_file:
         for line in input_file:
-            line  = re.sub(r'\x1b\[[0-9;]*m', '', line).strip()
+            line = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
             match = pattern.match(line)
             if match:
                 seq_name = match.group(1).strip()
                 seq_value = match.group(2).strip()
-                info['trimmed'][sample_name][seq_name]=seq_value
+                info["trimmed"][sample_name][seq_name] = seq_value
 
 
-def get_percent(filename,info):
-    '''
+def get_percent(filename, info):
+    """
     Read maximal percentage identities for all adaptors and barcodes
-    Notice that Porechop formatting contains wild spaces and annyoing ANSI escapes
+    Notice that Porechop formatting contains wild spaces and annoying ANSI escapes
     A typical line reads:
         "PCR Adaptor 1"    "85.5"   "79.0"
-    '''
-    suffix = '_porechop.info'
+    """
+    suffix = "_porechop.info"
     sample_name = os.path.basename(filename).rsplit(suffix)[0]
-    info['best_start'][sample_name]={}
-    info['best_end'][sample_name]={}
-    pattern = re.compile(r'^(.*?)\s+(\d+\.\d+)\s+(\d+\.\d+)$')
+    info["best_start"][sample_name] = {}
+    info["best_end"][sample_name] = {}
+    pattern = re.compile(r"^(.*?)\s+(\d+\.\d+)\s+(\d+\.\d+)$")
 
-    with open(filename, 'r', newline='') as input_file:
+    with open(filename, "r", newline="") as input_file:
         for line in input_file:
             # Clean ANSI escapes (colours, underlines, ...)
-            line  = re.sub(r'\x1b\[[0-9;]*m', '', line).strip()
+            line = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
             match = pattern.match(line)
             if match:
                 value1 = match.group(2)
@@ -44,26 +44,26 @@ def get_percent(filename,info):
                 seq_name = match.group(1).strip()
                 # replace internal white spaces by "_"
                 seq_name = "_".join(seq_name.split())
-                info['best_start'][sample_name][seq_name] = value1
-                info['best_end'][sample_name][seq_name] = value2
+                info["best_start"][sample_name][seq_name] = value1
+                info["best_end"][sample_name][seq_name] = value2
 
 
-def print_info(info, dir_name, key='trimmed'):
-    '''
+def print_info(info, dir_name, key="trimmed"):
+    """
     print diagnostic vector for each samples 1 sample = 1 row
     key = 'trimmed' (default), 'best_start' or 'best_end'
-    '''
+    """
     data = info[key]
     # union of all adaptors/barcodes (overlapping, but also distinct between samples)
     all_bc = set(bc for sample in data.values() for bc in sample.keys())
     all_bc = sorted(all_bc)
 
-    filename=os.path.join(dir_name, "all_porechop." + key)
-    with open(filename, 'w') as file:
-        file.write('Sample\t' + '\t'.join(all_bc) + '\n')# print header
+    filename = os.path.join(dir_name, "all_porechop." + key)
+    with open(filename, "w") as file:
+        file.write("Sample\t" + "\t".join(all_bc) + "\n")  # print header
         for s in data.keys():
             # list of values for all keys in sample (0 if key does not exist)
-            if key=="trimmed":
+            if key == "trimmed":
                 sk = list(data[s].keys())
                 # Boolean list of trimming status
                 sv = [str(k in sk) for k in all_bc]
@@ -71,51 +71,64 @@ def print_info(info, dir_name, key='trimmed'):
                 # percentage identities during detection
                 sv = [data[s].get(key, 0) for key in all_bc]
 
-            file.write(s + '\t' + '\t'.join(sv) + '\n')
+            file.write(s + "\t" + "\t".join(sv) + "\n")
 
 
 rule porechop_final_05:
-    input: expand("transfer/Project_{sample_project}/QC/{sample_id}_{sample_name}_porechop.info",zip, sample_id=sample_ids,sample_name=sample_names, sample_project=sample_projects)
-    output: touch("flags/porechop.done")
+    input:
+        expand(
+            "transfer/Project_{sample_project}/QC/{sample_id}_{sample_name}_porechop.info",
+            zip,
+            sample_id=sample_ids,
+            sample_name=sample_names,
+            sample_project=sample_projects,
+        ),
+    output:
+        touch("flags/porechop.done"),
     run:
         # initialize dictionary
-        info={}
-        info['trimmed']={}
-        info['best_start']={}
-        info['best_end']={}
+        info = {}
+        info["trimmed"] = {}
+        info["best_start"] = {}
+        info["best_end"] = {}
         # collect porechop.info for all samples
         for filename in input:
-            print('input: ',input)
+            print("input: ", input)
             get_trimmed(filename, info)
             get_percent(filename, info)
         # write information to file (multiqc compatible)
         # all input files reside in the same directory .../QC/Samples
         # this is the one that will be screened by multiqc
-        dir_name=os.path.dirname(input[0])
+        dir_name = os.path.dirname(input[0])
         if not os.path.exists(dir_name):
             print(f"Error: directory does not exist: {dir_name}")
             exit(1)
-
-        print_info(info, dir_name, key='trimmed')
+        print_info(info, dir_name, key="trimmed")
         print_info(info, dir_name, key="best_start")
         print_info(info, dir_name, key="best_end")
-        
+
 
 rule qc_porechop_05:
     input:
-        fastq = "transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}.fastq.gz"
+        fastq="transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}.fastq.gz",
     output:
-        info = "transfer/Project_{sample_project}/QC/{sample_id}_{sample_name}_porechop.info",
-        subset = temp("transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}_subset.fastq.gz"),
-        target = temp("transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}_subset_porechop.fastq.gz"),
-    threads: 10
-    conda: "envs/align.yaml"
-    params:
-        nlines = int(config['porechop']['sample_reads']) * 4
+        info="transfer/Project_{sample_project}/QC/{sample_id}_{sample_name}_porechop.info",
+        subset=temp(
+            "transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}_subset.fastq.gz"
+        ),
+        target=temp(
+            "transfer/Project_{sample_project}/Data/{sample_id}_{sample_name}_subset_porechop.fastq.gz"
+        ),
     log:
-        "log/05_{sample_project}_{sample_id}_{sample_name}_porechop.log"
-    shell:'''
-    echo "extracting {params.nlines} lines"
-    seqkit head -n {params.nlines} -o {output.subset} {input.fastq} 2>&1 | tee {log}
-    porechop_abi -t {threads} -i {output.subset} -o {output.target} > {output.info} 2> >(tee -a {log} >&2)
-    '''
+        "log/05_{sample_project}_{sample_id}_{sample_name}_porechop.log",
+    conda:
+        "envs/align.yaml"
+    threads: 10
+    params:
+        nlines=int(config["porechop"]["sample_reads"]) * 4,
+    shell:
+        """
+        echo "extracting {params.nlines} lines"
+        seqkit head -n {params.nlines} -o {output.subset} {input.fastq} 2>&1 | tee {log}
+        porechop_abi -t {threads} -i {output.subset} -o {output.target} >{output.info} 2> >(tee -a {log} >&2)
+        """
