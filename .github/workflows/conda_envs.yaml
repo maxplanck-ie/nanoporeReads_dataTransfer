@@ -13,7 +13,7 @@ jobs:
     outputs:
       env-files: ${{ steps.get_envs.outputs.env-files }}
     steps:
-      - uses: actions/checkout@11bd71ee31dccaffebf4c377a70068b5c9c5e58d # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - id: get_envs
@@ -29,10 +29,10 @@ jobs:
       matrix:
         env-file: ${{ fromJson(needs.get_conda_envs.outputs.env-files) }}
     steps:
-      - uses: actions/checkout@11bd71ee31dccaffebf4c377a70068b5c9c5e58d # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: conda-incubator/setup-miniconda@9e41d4c4739203e327d49f7ada3c67a61aa0d6e6 # v3.1.1
+      - uses: conda-incubator/setup-miniconda@505e6394dae86d6a5c7fbb6e3fb8938e3e863830 # v3.1.1
         with:
           persist-credentials: false
           channels: conda-forge,bioconda
