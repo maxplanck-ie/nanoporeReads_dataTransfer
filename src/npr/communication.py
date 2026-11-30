@@ -1,5 +1,6 @@
 import glob
 import os
+import re
 import shutil
 import smtplib
 import sys
@@ -12,6 +13,25 @@ from rich import print
 from pathlib import Path
 from dominate.tags import html, div, br, b
 from tabulate import tabulate
+
+
+def short_project(project):
+    """
+    '4132_Yi_Oudelaar' (or 'Project_4132_Yi_Oudelaar') -> '4132'.
+    Other values pass through.
+    """
+    m = re.match(r"(?:Project_)?(\d+)_", str(project))
+    return m.group(1) if m else project
+
+
+def short_genome(org):
+    """
+    Parkour organism 'UCSC: H. sapiens (GRCh38)' -> 'GRCh38' (case kept).
+    Values without parentheses pass through.
+    """
+    m = re.search(r"\(([^()]*)\)\s*$", str(org))
+    return m.group(1) if m else org
+
 
 def ship_qcreports(config, flowcell):
     """
@@ -117,9 +137,10 @@ def send_email(subject, body, config, failure=False):
         _tablehead = ['Sample name', 'Project', 'Kraken top hit', 'Parkour organism', 'Total bp', 'Total reads', 'N50', 'Median length', 'Median Q', '% reads Q >= 18']
         _tablecont = []
         for sid in config['QC']['QC']:
-            _tablecont.append(
-                [sid] + [config['QC']['QC'][sid][k] for k in _tablehead]
-            )
+            _row = [config['QC']['QC'][sid][k] for k in _tablehead]
+            _row[1] = short_project(_row[1])
+            _row[3] = short_genome(_row[3])
+            _tablecont.append([sid] + _row)
         _html = _html.render() + tabulate(_tablecont, ['Sample ID'] + _tablehead, tablefmt="html")
     else:
         _html = _html.render()
