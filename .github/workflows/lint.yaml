@@ -1,8 +1,13 @@
 name: Ruff
 on: [push, pull_request]
+permissions:
+  contents: read
+
 jobs:
   ruff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/ruff-action@v3
+      - uses: actions/checkout@11bd71ee31dccaffebf4c377a70068b5c9c5e58d # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/ruff-action@9827f4c55c74e3e0a291d80a0fbbc4e8e9dfc734 # v3.1.0

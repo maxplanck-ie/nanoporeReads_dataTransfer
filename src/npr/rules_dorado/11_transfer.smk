@@ -32,7 +32,6 @@ rule transfer_11:
                 # copy data over
                 shell("mkdir -p {dest}; cp -r {dir} {dest}")
                 os.chmod(dest, 0o700)
-
                 # write metadata
                 metayaml = os.path.join(dest, "metadata.yaml")
                 with open(metayaml, "w") as yaml_file:

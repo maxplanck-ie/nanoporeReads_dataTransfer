@@ -73,7 +73,7 @@ def get_disk_stat(path, checkprint=False):
 
 def get_qc(config):
     """
-    Collect QC metrices from a flow cell.
+    Collect QC metrics from a flow cell.
     Idea is to get (per sample)
      - total number of reads
      - N50

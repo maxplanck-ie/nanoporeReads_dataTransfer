@@ -123,7 +123,6 @@ rule basecall_demux_and_sort_02:
             from pathlib import Path
 
             assert config["info_dict"]["barcoding"]
-
             shell(
                 f"{params.cmd} demux --no-classify -t {threads} -o {params.demuxdir} {input.bam}"
             )
