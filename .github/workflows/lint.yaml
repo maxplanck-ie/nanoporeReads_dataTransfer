@@ -10,4 +10,4 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: astral-sh/ruff-action@9827f4c55c74e3e0a291d80a0fbbc4e8e9dfc734 # v3.1.0
+      - uses: astral-sh/ruff-action@f14634c415d3e63ffd4d550a22f037df4c734a60 # v3.1.0
