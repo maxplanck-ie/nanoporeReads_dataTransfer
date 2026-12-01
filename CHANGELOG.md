@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.7.0](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/compare/v4.6.0...v4.7.0) (2026-12-01)
+
+
+### Features
+
+* add install_ont.sh to manage versioned conda envs ([#300](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/issues/300)) ([7876b53](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/commit/7876b533ec4cc465a88e6cf5f534a73e425b0319))
+* **email:** show project number and bare genome build in QC table ([#296](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/issues/296)) ([1b3a990](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/commit/1b3a99098058ac02c7b983dbaaf5924c8acba0a8))
+
+
+### Documentation
+
+* add AGENTS.md ([#299](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/issues/299)) ([efd4d4c](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/commit/efd4d4cadbf47045eea844fd6fee7cd44c1d3383))
+
 ## [4.6.0](https://github.com/maxplanck-ie/nanoporeReads_dataTransfer/compare/v4.5.3...v4.6.0) (2026-11-17)
 
 
