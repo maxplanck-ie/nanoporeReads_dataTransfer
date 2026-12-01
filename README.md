@@ -12,6 +12,14 @@ pip install .
 
 Note that the workflow requires conda to function, as some rules run in their own conda environments.
 
+To keep a list of versioned conda envs instead (one per release), use the wrapper script from the checkout:
+```bash
+./install_ont.sh                 # latest tag -> env ont_v<version>
+./install_ont.sh -t v4.5.3       # a specific tag
+conda activate ont_v4.6.0
+```
+Old envs are pruned (newest 5 kept by default, `-k <n>` to change). See `./install_ont.sh -h`.
+
 
 # Implementation
 The key functionality is achieved using snakemake workflows.
