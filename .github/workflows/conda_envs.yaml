@@ -4,13 +4,18 @@ defaults:
   run:
       shell: bash -l {0}
 
+permissions:
+  contents: read
+
 jobs:
   get_conda_envs:
     runs-on: ubuntu-latest
     outputs:
       env-files: ${{ steps.get_envs.outputs.env-files }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: get_envs
         name: list conda envs
         run: |
@@ -24,9 +29,12 @@ jobs:
       matrix:
         env-file: ${{ fromJson(needs.get_conda_envs.outputs.env-files) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@505e6394dae86d6a5c7fbb6e3fb8938e3e863830 # v3.1.1
+        with:
+          persist-credentials: false
           channels: conda-forge,bioconda
           channel-priority: true
           environment-file:  ${{ matrix.env-file }}

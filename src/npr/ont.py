@@ -9,8 +9,20 @@ import yaml
 from rich import print
 import datetime
 from npr.communication import query_parkour, send_email, ship_qcreports, standard_text
-from npr.ont_pipeline import find_new_flowcell, get_periphery, read_flowcell_info, read_samplesheet, load_config
-from npr.snakehelper import getfast5foot, get_disk_stat, get_qc, config_to_smkcmd, print_header
+from npr.ont_pipeline import (
+    find_new_flowcell,
+    get_periphery,
+    read_flowcell_info,
+    read_samplesheet,
+    load_config,
+)
+from npr.snakehelper import (
+    getfast5foot,
+    get_disk_stat,
+    get_qc,
+    config_to_smkcmd,
+    print_header,
+)
 
 
 # set up CLI args.
@@ -71,36 +83,39 @@ def main(**kwargs):
         if flowcell:
             config["start_time"] = datetime.datetime.now()
             print_header(flowcell)
-            print_header('parkour')
+            print_header("parkour")
             msg = query_parkour(config, flowcell, msg)
             # The following should be simplified but I did not want to touch
             # read_flow_cell_info() for nowq
-            print_header('read_flowcell_info')
+            print_header("read_flowcell_info")
             config["info_dict"] = read_flowcell_info(
                 config, config["info_dict"], base_path
             )
 
             # read samplesheet
-            print_header('read_samplesheet')
+            print_header("read_samplesheet")
             bc_kit, data = read_samplesheet(config)
             config["data"] = data
-            config['info_dict']["barcode_kit_parkour"] = bc_kit
+            config["info_dict"]["barcode_kit_parkour"] = bc_kit
             # If barcoding is used, we define another sample 'unclassified', to have the QC done on those as well.
             if config["info_dict"]["barcoding"]:
-                assert config['info_dict']['barcode_kit'] == config['info_dict']['barcode_kit_parkour']
-                config['data']['00L000000'] = {
-                    'Sample_ID': '00L000000',
-                    'Sample_Name': 'unclassified',
-                    'Sample_Project': config['data']['projects'][0],
-                    'barcode_kits': config['info_dict']['barcode_kit'],
-                    'index_id': 'unclassified'
+                assert (
+                    config["info_dict"]["barcode_kit"]
+                    == config["info_dict"]["barcode_kit_parkour"]
+                )
+                config["data"]["00L000000"] = {
+                    "Sample_ID": "00L000000",
+                    "Sample_Name": "unclassified",
+                    "Sample_Project": config["data"]["projects"][0],
+                    "barcode_kits": config["info_dict"]["barcode_kit"],
+                    "index_id": "unclassified",
                 }
-                config['data']['samples'].append('00L000000')
+                config["data"]["samples"].append("00L000000")
                 print("[red] Unclassified sample included in the samplesheet. [/red]")
-            print("samplesheet is read sucessfully")
+            print("samplesheet is read successfully")
 
             # Snakemake setup.
-            print_header('Starting snakemake')
+            print_header("Starting snakemake")
             config["info_dict"]["logfile"] = os.path.join(
                 config["info_dict"]["flowcell_path"], "log", "ont.log"
             )
@@ -126,31 +141,43 @@ def main(**kwargs):
             _smk_cmd = config_to_smkcmd(config["snakemake"])
             _smk_cmd.extend(
                 [
-                    '--configfile', config["info_dict"]["configFile"],
-                    '-d', config["info_dict"]["flowcell_path"],
+                    "--configfile",
+                    config["info_dict"]["configFile"],
+                    "-d",
+                    config["info_dict"]["flowcell_path"],
                 ]
             )
-            _smk_cmd.insert(0, 'snakemake')
-            
+            _smk_cmd.insert(0, "snakemake")
+
             #
             print(f"Starting snakemake with command:\n {' '.join(_smk_cmd)}\n")
-            rg = sp.Popen(_smk_cmd, stdout=sp.PIPE, stderr=sp.STDOUT, text=True, bufsize=1, universal_newlines=True)
+            rg = sp.Popen(
+                _smk_cmd,
+                stdout=sp.PIPE,
+                stderr=sp.STDOUT,
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+            )
             ols = []
-            for line in iter(rg.stdout.readline, ''):
-                print(line, end='')
+            for line in iter(rg.stdout.readline, ""):
+                print(line, end="")
                 ols.append(line)
             rg.stdout.close()
-            smk_log = ''.join(ols)
+            smk_log = "".join(ols)
             return_code = rg.wait()
 
-            #stdout, stderr = rg.communicate()
+            # stdout, stderr = rg.communicate()
             if return_code != 0:
                 msg += f"Snakemake errorcode {return_code}\n"
                 msg += smk_log
                 send_email("Snakemake failed for flowcell:", msg, config, failure=True)
                 sys.exit(1)
             else:
-                with open(os.path.join(config["info_dict"]["flowcell_path"], "snakemake.log"), 'w') as f:
+                with open(
+                    os.path.join(config["info_dict"]["flowcell_path"], "snakemake.log"),
+                    "w",
+                ) as f:
                     f.write(smk_log)
             print(config)
             print_header("Post snakemake processing")
@@ -166,13 +193,17 @@ def main(**kwargs):
                 ship_qcreports(config, flowcell)
                 config["QC"] = get_qc(config)
                 config["SM"] = {
-                                    "offload (deepseq)": get_disk_stat(config['paths']['offloadDir']),
-                                    "inbox (bioinfo)": get_disk_stat(config['paths']['outputDir']),
-                                    "periphery": get_disk_stat(config['info_dict']['transfer_path'], True)
-                                }
-            
+                    "offload (deepseq)": get_disk_stat(config["paths"]["offloadDir"]),
+                    "inbox (bioinfo)": get_disk_stat(config["paths"]["outputDir"]),
+                    "periphery": get_disk_stat(
+                        config["info_dict"]["transfer_path"], True
+                    ),
+                }
+
                 msg = standard_text(config)
-                send_email("Successfully finished flowcell:", msg, config, failure=False)
+                send_email(
+                    "Successfully finished flowcell:", msg, config, failure=False
+                )
 
                 summaryFile = os.path.join(
                     config["info_dict"]["flowcell_path"], "log/summary.yaml"
@@ -183,7 +214,7 @@ def main(**kwargs):
                 Path(
                     os.path.join(config["info_dict"]["flowcell_path"], "analysis.done")
                 ).touch()
-                
+
         else:
             print("No flowcells found. I go back to sleep.")
             sleep()

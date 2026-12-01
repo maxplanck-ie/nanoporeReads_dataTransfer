@@ -42,13 +42,15 @@ def ship_qcreports(config, flowcell):
     """
     # Create flowcell folder if it doesn't exist.
     yrstr = flowcell[:4]
-    sambadir = Path(config['paths']['deepseq_qc'], f"Sequence_Quality_{yrstr}", f"ONT_{yrstr}")
+    sambadir = Path(
+        config["paths"]["deepseq_qc"], f"Sequence_Quality_{yrstr}", f"ONT_{yrstr}"
+    )
     sambadir.mkdir(parents=True, exist_ok=True)
 
     fc_dir = Path(config["info_dict"]["flowcell_path"])
 
     samba_target = sambadir / fc_dir.name
-    bioinfo_target =Path(config["paths"]["bioinfocoredir"], fc_dir.name)
+    bioinfo_target = Path(config["paths"]["bioinfocoredir"], fc_dir.name)
     print("[green]Copy QC reports[/green]")
     print(f"... to bioinfo: {bioinfo_target}")
     print(f"... to sambahost: {samba_target}")
@@ -84,19 +86,19 @@ def standard_text(config):
     # Get the project(s)
     pid_to_fids = query_parkour_project(config)
 
-    # Create the standard succes email
-    msg = f'Project: {config["data"]["projects"]}\n'
+    # Create the standard success email
+    msg = f"Project: {config['data']['projects']}\n"
     for pid in pid_to_fids:
-        msg += f'Expected flowcells for {pid}: {len(pid_to_fids[pid])}\n'
-    msg += f'Output Folder: {config["info_dict"]["transfer_path"]}\n' 
-    msg += f'Protocol: {config["info_dict"]["parkour_protocol"]}\n'
-    msg += f'Flowcell: {config["info_dict"]["flowcell"]}\n'
-    msg += f'Kit: {config["info_dict"]["kit"]}\n'
-    msg += f'Barcoding: {config["info_dict"]["barcoding"]}\n'
-    msg += f'Barcode Kit: {config["info_dict"]["barcode_kit"]}\n'
+        msg += f"Expected flowcells for {pid}: {len(pid_to_fids[pid])}\n"
+    msg += f"Output Folder: {config['info_dict']['transfer_path']}\n"
+    msg += f"Protocol: {config['info_dict']['parkour_protocol']}\n"
+    msg += f"Flowcell: {config['info_dict']['flowcell']}\n"
+    msg += f"Kit: {config['info_dict']['kit']}\n"
+    msg += f"Barcoding: {config['info_dict']['barcoding']}\n"
+    msg += f"Barcode Kit: {config['info_dict']['barcode_kit']}\n"
     # Push in the storage settings:
     for disk in config["SM"]:
-        msg += f'Storage occupied {disk}: {config["SM"][disk]["percentage"]}%\n'
+        msg += f"Storage occupied {disk}: {config['SM'][disk]['percentage']}%\n"
 
     return msg
 
@@ -108,44 +110,61 @@ def send_email(subject, body, config, failure=False):
     """
     # Set up mailer.
     mailer = MIMEMultipart("alternative")
-    _fid = os.path.basename(config['info_dict']['base_path'])
-    mailer["Subject"] = f"[{config['email']['subject']}] [{version('npr')}] {subject} {_fid}"    
+    _fid = os.path.basename(config["info_dict"]["base_path"])
+    mailer["Subject"] = (
+        f"[{config['email']['subject']}] [{version('npr')}] {subject} {_fid}"
+    )
     mailer["From"] = config["email"]["from"]
     if failure:
-        _receivers = config["email"]["failure"].split(',')
+        _receivers = config["email"]["failure"].split(",")
     else:
-        _receivers = config["email"]["to"].split(',')
+        _receivers = config["email"]["to"].split(",")
     mailer["To"] = ", ".join(_receivers)
 
     # body comes in as a string (\n delimited.)
     # Convert to HTML to be pretty.
     _html = html()
     for _l in body.splitlines():
-        if ':' in _l:
+        if ":" in _l:
             label, value = _l.split(":", 1)
             _html.add(div(b(label + ":"), " " + value, br()))
         else:
             _html.add(div(_l, br()))
     _html.add(br())
-    if 'QC' in config:
-        if 'GI' in config['QC']:
-            for metric in config['QC']['GI']:
-                _html.add(div(b(metric + ":"), " " + f"{config['QC']['GI'][metric]}", br()))
+    if "QC" in config:
+        if "GI" in config["QC"]:
+            for metric in config["QC"]["GI"]:
+                _html.add(
+                    div(b(metric + ":"), " " + f"{config['QC']['GI'][metric]}", br())
+                )
             _html.add(br())
-    
-    if 'QC' in config and 'QC' in config['QC']:
-        _tablehead = ['Sample name', 'Project', 'Kraken top hit', 'Parkour organism', 'Total bp', 'Total reads', 'N50', 'Median length', 'Median Q', '% reads Q >= 18']
+
+    if "QC" in config and "QC" in config["QC"]:
+        _tablehead = [
+            "Sample name",
+            "Project",
+            "Kraken top hit",
+            "Parkour organism",
+            "Total bp",
+            "Total reads",
+            "N50",
+            "Median length",
+            "Median Q",
+            "% reads Q >= 18",
+        ]
         _tablecont = []
-        for sid in config['QC']['QC']:
-            _row = [config['QC']['QC'][sid][k] for k in _tablehead]
+        for sid in config["QC"]["QC"]:
+            _row = [config["QC"]["QC"][sid][k] for k in _tablehead]
             _row[1] = short_project(_row[1])
             _row[3] = short_genome(_row[3])
             _tablecont.append([sid] + _row)
-        _html = _html.render() + tabulate(_tablecont, ['Sample ID'] + _tablehead, tablefmt="html")
+        _html = _html.render() + tabulate(
+            _tablecont, ["Sample ID"] + _tablehead, tablefmt="html"
+        )
     else:
         _html = _html.render()
 
-    email = MIMEText(_html, 'html')
+    email = MIMEText(_html, "html")
     mailer.attach(email)
     if config["email"]["host"] is not None:
         s = smtplib.SMTP(config["email"]["host"])
@@ -170,8 +189,8 @@ def query_parkour(config, flowcell, msg):
         )
         send_email("Error with flowcell:", msg, config, failure=False)
         sys.exit(1)
-    # test for flow cell re-use.
-    # flowcell that's re-used gets higher increment.
+    # test for flow cell reuse.
+    # flowcell that's reused gets higher increment.
     postfixes = ["-5", "-4", "-3", "-2", "-1", ""]
     flowcellqueries = []
     for pf in postfixes:
@@ -184,7 +203,7 @@ def query_parkour(config, flowcell, msg):
             verify=config["parkour"]["pem"],
         )
         if res.status_code == 200:
-            msg += f"Parkour query 200 for fid {fc} with re-use index {pf}.\n"
+            msg += f"Parkour query 200 for fid {fc} with reuse index {pf}.\n"
             msg += "\n"
             msg += "Parkour queried with:\n"
             for fq in flowcellqueries:
@@ -199,17 +218,25 @@ def query_parkour(config, flowcell, msg):
             organism_tupe = parkour_dict[first_key][first_entry][3]
             protocol = parkour_dict[first_key][first_entry][2]
 
-            if protocol not in config['dorado_basecaller']['protocol_models']:
-                print(f"[red]Protocol {protocol} not found in config. Setting default {config['dorado_basecaller']['default_model']}[/red]")
-                config["info_dict"]["model"] = config['dorado_basecaller']['default_model']
+            if protocol not in config["dorado_basecaller"]["protocol_models"]:
+                print(
+                    f"[red]Protocol {protocol} not found in config. Setting default {config['dorado_basecaller']['default_model']}[/red]"
+                )
+                config["info_dict"]["model"] = config["dorado_basecaller"][
+                    "default_model"
+                ]
             else:
-                print(f"Setting model to {config['dorado_basecaller']['protocol_models'][protocol]}")
-                config["info_dict"]["model"] = config['dorado_basecaller']['protocol_models'][protocol]
-            config['info_dict']['parkour_protocol'] = protocol
+                print(
+                    f"Setting model to {config['dorado_basecaller']['protocol_models'][protocol]}"
+                )
+                config["info_dict"]["model"] = config["dorado_basecaller"][
+                    "protocol_models"
+                ][protocol]
+            config["info_dict"]["parkour_protocol"] = protocol
             # Note that at this stage it's simple to extract if we have modification calls or not:
             # Modifications will have a ',' in the 'model' field.
-            config["info_dict"]["modifications"] = ("," in config["info_dict"]["model"])
-            
+            config["info_dict"]["modifications"] = "," in config["info_dict"]["model"]
+
             if (
                 fc == "PAK78871"
                 or fc == "PAK79330"
@@ -235,7 +262,7 @@ def query_parkour(config, flowcell, msg):
 
             # update config['info_dict']
             config["info_dict"]["protocol"] = protocol
-            
+
             print(f"Parkour organism received = {organism_tupe}")
 
             if organism_tupe[0] not in config["genome"].keys():
@@ -245,11 +272,31 @@ def query_parkour(config, flowcell, msg):
                 config["info_dict"]["organism_label"] = None
             else:
                 _org = organism_tupe[0]
-                config["info_dict"]["organism"] = "16S-metagenome" if "Nanopore 16S Barcoding Kit" in config["info_dict"]['parkour_protocol'] else _org
+                config["info_dict"]["organism"] = (
+                    "16S-metagenome"
+                    if "Nanopore 16S Barcoding Kit"
+                    in config["info_dict"]["parkour_protocol"]
+                    else _org
+                )
                 # encoded in config as list of [genome.fa, genes.bed]
-                config["info_dict"]["organism_genome"] = None if "Nanopore 16S Barcoding Kit" in config["info_dict"]['parkour_protocol'] else config["genome"][_org][0] 
-                config["info_dict"]["organism_genes"] =  None if "Nanopore 16S Barcoding Kit" in config["info_dict"]['parkour_protocol'] else config["genome"][_org][1]
-                config["info_dict"]["organism_label"] = None if "Nanopore 16S Barcoding Kit" in config["info_dict"]['parkour_protocol'] else organism_tupe[1]
+                config["info_dict"]["organism_genome"] = (
+                    None
+                    if "Nanopore 16S Barcoding Kit"
+                    in config["info_dict"]["parkour_protocol"]
+                    else config["genome"][_org][0]
+                )
+                config["info_dict"]["organism_genes"] = (
+                    None
+                    if "Nanopore 16S Barcoding Kit"
+                    in config["info_dict"]["parkour_protocol"]
+                    else config["genome"][_org][1]
+                )
+                config["info_dict"]["organism_label"] = (
+                    None
+                    if "Nanopore 16S Barcoding Kit"
+                    in config["info_dict"]["parkour_protocol"]
+                    else organism_tupe[1]
+                )
             return msg
 
     msg += f"Parkour query failed for {fc}.\n"
@@ -262,26 +309,30 @@ def query_parkour(config, flowcell, msg):
 
 
 def query_parkour_project(config):
-    '''
+    """
     Given the populated config (including ['data']['projects'])
     give back a dictionary with unique FIDs per project.
 
     Note that a successful query gives back an object as such:
     {'flowpaths': {'sampleID': ['FID', 'FID2'], 'sampleID2': ['FID3', 'FID4']}'}
     returns a set of flow cell IDs.
-    '''
+    """
     pid_to_fids = {}
-    for project in config['data']['projects']:
-        pid = project.split('_')[0]
+    for project in config["data"]["projects"]:
+        pid = project.split("_")[0]
         res = requests.get(
             config["parkour"]["url"].rstrip("/") + f"/api/requests/{pid}/get_flowcell/",
             auth=(config["parkour"]["user"], config["parkour"]["password"]),
-            verify=config["parkour"]["pem"]
+            verify=config["parkour"]["pem"],
         )
         if res.status_code == 200:
-            parsed = {k: json.loads(v) for k, v in res.json()['flowpaths'].items()}
-            pid_to_fids[project] = set([fid for samplel in parsed.values() for fid in samplel])
+            parsed = {k: json.loads(v) for k, v in res.json()["flowpaths"].items()}
+            pid_to_fids[project] = set(
+                [fid for samplel in parsed.values() for fid in samplel]
+            )
         else:
-            print(f"[red]Parkour query failed for project {project} with status code {res.status_code}[/red]")
+            print(
+                f"[red]Parkour query failed for project {project} with status code {res.status_code}[/red]"
+            )
             pid_to_fids[project] = set()
     return pid_to_fids
