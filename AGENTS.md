@@ -4,26 +4,26 @@ Guidance for agents (and humans) working in this repository.
 
 ## What this is
 
-nanoporeReads_dataTransfer processes Oxford Nanopore (ONT) flowcell data end-to-end: basecalling (via `dorado`), demultiplexing, alignment, and quality control. It is a Python package (`src/npr/`) with a CLI entry point `ont` that continuously monitors an offload directory for new flowcells, generates per-flowcell Snakemake configurations, and orchestrates the analysis workflow. It integrates with Parkour2, the LIMS, to pull sample metadata and push QC results back.
+nanoporeReads_dataTransfer processes Oxford Nanopore (ONT) flowcell data end-to-end: basecalling (via `dorado`), demultiplexing, alignment, and quality control. It is a Python package (`src/npr/`) with a CLI entry point `ont` that continuously monitors an offload directory for new flowcells, generates per-flowcell Snakemake configurations, and orchestrates the analysis workflow. It integrates with Parkour2, the LIMS, to pull sample metadata.
 
 ## Environment
 
 See `README.md` for the production install path. For the dev loop, in an existing checkout:
 
 ```bash
-mamba env create -n ont -f env.yaml
-mamba activate ont
+conda create -n ont -c conda-forge python=3.12 pip
+conda activate ont
 pip install .
 ```
 
-Versioning is derived from git tags via `pbr` (`setup.py` sets `pbr=True`), so the repo must be a real git checkout with at least one tag reachable.
+There is no `env.yaml`: Python dependencies come from `pyproject.toml`, and the Snakemake rules build their own conda envs at run time, so `conda` must be on `PATH`. Versioning is derived from git tags via `setuptools_scm`, so the repo must be a real git checkout with at least one tag reachable.
 
 ## Code quality
 
-- Pre-commit hooks are configured in `.pre-commit-config.yaml` (black, isort, snakefmt for Snakemake rules, and Python code formatters). Install with `pre-commit install` before making changes.
+- Pre-commit hooks are configured in `.pre-commit-config.yaml` (ruff check and format, codespell, zizmor for GitHub workflows, snakefmt for Snakemake rules). Install with `pre-commit install` before making changes.
 - Run `pre-commit run --all-files` before opening a PR.
-- Python code (under `src/npr/`, excluding Snakemake rules) is formatted with black (Python 3.11 target) and isort (black profile).
-- Snakemake rules (under `src/npr/rules_dorado/`) are formatted with snakefmt, excluded from black/isort.
+- Python code (under `src/npr/`) is linted and formatted with ruff.
+- Snakemake rules (under `src/npr/rules_dorado/`) are formatted with snakefmt.
 
 ## Workflow structure
 
